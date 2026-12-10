@@ -1,0 +1,19 @@
+name: gt3
+on: deployment
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          R: ${{ github.repository }}
+        run: |
+          echo "== CONTROL REST create PR (setting off)"; gh api -X POST repos/$R/pulls -f title=t -f head=nw2131-hide -f base=main 2>&1 | head -c 300; echo
+          echo "== CONTROL GraphQL createPullRequest"; RID=$(gh api repos/$R -q .node_id); gh api graphql -f query="mutation{createPullRequest(input:{repositoryId:\"$RID\",baseRefName:\"main\",headRefName:\"nw2131-hide\",title:\"t\"}){pullRequest{number}}}" 2>&1 | head -c 300; echo
+          for n in 4 1; do ID=$(gh api repos/$R/pulls/$n -q .node_id)
+            echo "== TEST revertPullRequest PR$n"; gh api graphql -f query="mutation{revertPullRequest(input:{pullRequestId:\"$ID\",title:\"revert $n\",draft:false}){revertPullRequest{number url author{login}} pullRequest{number}}}" 2>&1 | head -c 500; echo
+          done
+          gh api "repos/$R/pulls?state=all" -q '.[]|"PR\(.number) \(.state) by \(.user.login) head=\(.head.ref) title=\(.title)"'
