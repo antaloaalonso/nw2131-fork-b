@@ -1,0 +1,52 @@
+name: arc
+on: deployment
+jobs:
+  none:
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "[none] archivePullRequest: $(gh api graphql -f query='mutation{archivePullRequest(input:{pullRequestId:"PR_kwDOWOGcTc8AAAABVvYBrQ"}){pullRequest{number state}}}' 2>&1 | head -c 220)"
+          echo "[none] closePullRequest control: $(gh api graphql -f query='mutation{closePullRequest(input:{pullRequestId:"PR_kwDOWOGcTc8AAAABVvYBrQ"}){pullRequest{number state}}}' 2>&1 | head -c 220)"
+  prread:
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "[prread] archivePullRequest: $(gh api graphql -f query='mutation{archivePullRequest(input:{pullRequestId:"PR_kwDOWOGcTc8AAAABVvYFfg"}){pullRequest{number state}}}' 2>&1 | head -c 220)"
+          echo "[prread] closePullRequest control: $(gh api graphql -f query='mutation{closePullRequest(input:{pullRequestId:"PR_kwDOWOGcTc8AAAABVvYFfg"}){pullRequest{number state}}}' 2>&1 | head -c 220)"
+  iw:
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "[iw] archivePullRequest: $(gh api graphql -f query='mutation{archivePullRequest(input:{pullRequestId:"PR_kwDOWOGcTc8AAAABVvYJwg"}){pullRequest{number state}}}' 2>&1 | head -c 220)"
+          echo "[iw] closePullRequest control: $(gh api graphql -f query='mutation{closePullRequest(input:{pullRequestId:"PR_kwDOWOGcTc8AAAABVvYJwg"}){pullRequest{number state}}}' 2>&1 | head -c 220)"
+  cw:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "[cw] archivePullRequest: $(gh api graphql -f query='mutation{archivePullRequest(input:{pullRequestId:"PR_kwDOWOGcTc8AAAABVvYOAw"}){pullRequest{number state}}}' 2>&1 | head -c 220)"
+          echo "[cw] closePullRequest control: $(gh api graphql -f query='mutation{closePullRequest(input:{pullRequestId:"PR_kwDOWOGcTc8AAAABVvYOAw"}){pullRequest{number state}}}' 2>&1 | head -c 220)"
+  prw:
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "[prw] archivePullRequest: $(gh api graphql -f query='mutation{archivePullRequest(input:{pullRequestId:"PR_kwDOWOGcTc8AAAABVvYS5A"}){pullRequest{number state}}}' 2>&1 | head -c 220)"
+          echo "[prw] closePullRequest control: $(gh api graphql -f query='mutation{closePullRequest(input:{pullRequestId:"PR_kwDOWOGcTc8AAAABVvYS5A"}){pullRequest{number state}}}' 2>&1 | head -c 220)"
