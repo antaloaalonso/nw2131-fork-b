@@ -1,0 +1,24 @@
+name: amw
+on: deployment
+permissions:
+  contents: write
+  pull-requests: write
+  statuses: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          R: ${{ github.repository }}
+        run: |
+          P=8; ID=$(gh api repos/$R/pulls/$P -q .node_id); ms(){ for i in 1 2 3 4 5 6 7 8; do s=$(gh api repos/$R/pulls/$P -q '"base=\(.base.ref) mergeable=\(.mergeable) state=\(.mergeable_state) auto=\(.auto_merge!=null)"'); case "$s" in *mergeable=null*) sleep 3;; *) echo "  $s"; return;; esac; done; echo "  $s"; }
+          ms
+          echo "== CONTROL A: enable auto-merge on the clean PR (base main)"; gh api graphql -f query="mutation{enablePullRequestAutoMerge(input:{pullRequestId:\"$ID\",mergeMethod:MERGE}){pullRequest{number}}}" 2>&1 | grep -o '"message":"[^"]*"' | head -2
+          echo "== CONTROL B: direct merge"; gh api -X PUT repos/$R/pulls/$P/merge 2>&1 | head -c 200; echo
+          echo "== step 1: base -> stage (workflow files deleted there => conflict)"; gh api -X PATCH repos/$R/pulls/$P -f base=stage -q .base.ref; sleep 3; ms
+          echo "== step 2: enable auto-merge while conflicting"; gh api graphql -f query="mutation{enablePullRequestAutoMerge(input:{pullRequestId:\"$ID\",mergeMethod:MERGE}){pullRequest{autoMergeRequest{enabledAt enabledBy{login}}}}}" 2>&1 | head -c 300; echo
+          echo "== step 3: base -> main"; gh api -X PATCH repos/$R/pulls/$P -f base=main -q .base.ref; sleep 3; ms
+          echo "== step 4: status gate=success on head"; H=$(gh api repos/$R/pulls/$P -q .head.sha); gh api -X POST repos/$R/statuses/$H -f state=success -f context=gate -q .state
+          for i in $(seq 1 12); do sleep 5; s=$(gh api repos/$R/pulls/$P -q '"merged=\(.merged) mc=\(.merge_commit_sha) by=\(.merged_by.login) auto=\(.auto_merge!=null)"'); echo "  $s"; case "$s" in merged=true*) break;; esac; done
+          gh api repos/$R/issues/$P/events -q '.[-6:][]|"  event \(.event) by \(.actor.login)"'
