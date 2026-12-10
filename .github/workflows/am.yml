@@ -1,0 +1,19 @@
+name: am
+on: deployment
+jobs:
+  prw:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          R: ${{ github.repository }}
+        run: |
+          for n in 13 14; do ID=$(gh api repos/$R/pulls/$n -q .node_id)
+            echo "[PR$n] enable auto-merge (no includeStack): $(gh api graphql -f query="mutation{enablePullRequestAutoMerge(input:{pullRequestId:\"$ID\"}){pullRequest{autoMergeRequest{enabledAt}}}}" 2>&1 | head -c 250)"
+            echo "[PR$n] enable auto-merge includeStack: $(gh api graphql -f query="mutation{enablePullRequestAutoMerge(input:{pullRequestId:\"$ID\",includeStack:true}){pullRequest{autoMergeRequest{enabledAt}}}}" 2>&1 | head -c 250)"
+            echo "[PR$n] merge-async: $(gh api -X PUT repos/$R/pulls/$n/merge-async 2>&1 | head -c 200)"
+            echo "[PR$n] stacks unstack: $(gh api -X POST repos/$R/stacks/15/unstack 2>&1 | head -c 200)"
+          done
