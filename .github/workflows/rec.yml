@@ -1,0 +1,16 @@
+name: rec
+on: deployment
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          R: ${{ github.repository }}
+        run: |
+          echo "== sync merge PR11 (GITHUB_TOKEN)"; gh api -X PUT repos/$R/pulls/11/merge -f merge_method=merge -q '"merged sha=\(.sha)"' 2>&1 | head -c 300; echo
+          sleep 8
+          echo "== merge-async PR12 (GITHUB_TOKEN)"; U=$(gh api -X PUT repos/$R/pulls/12/merge-async -f merge_method=merge -q .details.uuid); sleep 8; gh api repos/$R/pulls/12/merge-async/$U; echo
